@@ -1,0 +1,15 @@
+# Local RISC-V toolchain (~1.5 GB — download separately, see README)
+.tools/
+
+# Build artifacts
+nidar_fc/build/
+*.elf
+*.bin
+
+# Python cache
+__pycache__/
+*.pyc
+
+# macOS / Editor files
+.DS_Store
+.vscode/
