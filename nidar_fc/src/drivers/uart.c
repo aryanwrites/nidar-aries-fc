@@ -22,17 +22,26 @@ static uintptr_t uart_base(uint8_t id) {
     return UART0_BASE_ADDR;
 }
 
-void uart_init(uint8_t id, uint32_t baud) {
+static void uart_init_lcr(uint8_t id, uint32_t baud, uint8_t lcr) {
     uintptr_t base = uart_base(id);
     uint32_t divisor = F_CPU / (baud * 16UL);  /* Standard 16x oversampling baud formula */
 
-    REG32(base + UART_REG_LCR)     = 0x83U;                 /* Enable divisor latch (DLAB = 1) */
+    REG32(base + UART_REG_LCR)     = 0x80U | lcr;           /* Enable divisor latch (DLAB = 1) */
     REG32(base + UART_REG_DR)      = divisor & 0xFFU;       /* Low byte of baud divisor */
     REG32(base + UART_REG_IE)      = (divisor >> 8) & 0xFFU;/* High byte of baud divisor */
-    REG32(base + UART_REG_LCR)     = 0x03U;                 /* 8N1 frame format, DLAB = 0 */
+    REG32(base + UART_REG_LCR)     = lcr;                   /* Frame format, DLAB = 0 */
     REG32(base + UART_REG_IE)      = 0x00U;                 /* Disable UART interrupts (polling) */
     REG32(base + UART_REG_IIR_FCR) = 0x00U;
     mem_fence();
+}
+
+void uart_init(uint8_t id, uint32_t baud) {
+    uart_init_lcr(id, baud, 0x03U); /* 8N1 */
+}
+
+void uart_init_8e2(uint8_t id, uint32_t baud) {
+    /* 8 data bits (0x03) | 2 stop bits (0x04) | parity enable (0x08) | even parity (0x10) */
+    uart_init_lcr(id, baud, 0x1FU); /* 8E2 (SBUS) */
 }
 
 /* Non-blocking RX: returns 0..255 if a byte arrived, or -1 if buffer is empty */

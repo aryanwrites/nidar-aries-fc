@@ -602,7 +602,7 @@ void mavlink_send_vfr_hud(mavlink_t *m, float groundspeed, float alt_m, float cl
     send_frame(m, MSG_VFR_HUD, p, sizeof(p), MSG_VFR_HUD_CRC);
 }
 
-void mavlink_send_rc(mavlink_t *m, uint32_t boot_ms, const ibus_t *rx) {
+void mavlink_send_rc(mavlink_t *m, uint32_t boot_ms, const rc_rx_t *rx) {
     uint8_t p[MSG_RC_CHANNELS_RAW_LEN];
     zero_buf(p, sizeof(p));
     put_u32(&p[0], boot_ms);

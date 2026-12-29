@@ -33,6 +33,7 @@ SRCS := \
 	src/sensors/bmp280.c \
 	src/sensors/gps.c \
 	src/sensors/ibus.c \
+	src/sensors/sbus.c \
 	src/fc/attitude.c \
 	src/fc/pid.c \
 	src/fc/althold.c \

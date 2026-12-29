@@ -11,7 +11,14 @@
 #include "../sensors/mpu6050.h"
 #include "../sensors/bmp280.h"
 #include "../sensors/gps.h"
+#include "../config.h"
+#if RC_PROTOCOL == RC_PROTOCOL_SBUS
+#include "../sensors/sbus.h"
+typedef sbus_t rc_rx_t;
+#else
 #include "../sensors/ibus.h"
+typedef ibus_t rc_rx_t;
+#endif
 #include "../fc/attitude.h"
 #include "../fc/mixer.h"
 #include "../fc/nav.h"
@@ -75,7 +82,7 @@ void mavlink_send_sys_status(mavlink_t *m, uint8_t imu_ok, uint8_t baro_ok, uint
 void mavlink_send_attitude(mavlink_t *m, uint32_t boot_ms, const attitude_t *att, const mpu6050_t *imu);
 void mavlink_send_gps(mavlink_t *m, uint32_t boot_ms, const gps_t *gps, const bmp280_t *baro, float heading_deg);
 void mavlink_send_vfr_hud(mavlink_t *m, float groundspeed, float alt_m, float climb_mps, int16_t hdg_deg, uint16_t thr_pct);
-void mavlink_send_rc(mavlink_t *m, uint32_t boot_ms, const ibus_t *rx);
+void mavlink_send_rc(mavlink_t *m, uint32_t boot_ms, const rc_rx_t *rx);
 void mavlink_send_servo(mavlink_t *m, uint32_t boot_ms, const motor_outputs_t *mot);
 void mavlink_send_statustext(mavlink_t *m, uint8_t severity, const char *text);
 void mavlink_send_mission_current(mavlink_t *m, uint16_t seq);

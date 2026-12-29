@@ -12,7 +12,8 @@
  *   Battery: Bonka 14.8V 4200mAh 35C 4S LiPo
  *   Motors:  RD3110 900KV (4x)
  *   ESCs:    RD S-Series ESC 25A (4x, PWM 1100-1900 us @ 50 Hz, no BEC)
- *   RC RX:   FlySky iBUS (115200 8N1) on UART1 RX
+ *   RC RX:   REC BT-101 867.5 MHz LoRa (SBUS 100000 8E2) on UART1 RX
+ *            (or FlySky iBUS 115200 8N1 via RC_PROTOCOL below)
  *   IMU:     MPU-6050 (auto-probed on I2C1 and I2C0 at 0x68 / 0x69)
  * ============================================================================ */
 
@@ -47,15 +48,26 @@
 #define MOTOR_CH_M4_FL       3U
 
 /* Peripheral selection (ARIES v3 has 3 hardware UARTs):
- *   UART0: MAVLink (USB-C CP2102N -> Mission Planner @ 115200,
- *          or SiK 433/915 MHz telemetry radio wired to TX0/RX0 @ 57600)
- *   UART1: FlySky iBUS RX (115200 8N1)
+ *   UART0: MAVLink -> Tarang Tele 86520 (865-867 MHz @ 57600) or USB-C
+ *          (unplug Tarang TX/RX while flashing over USB!)
+ *   UART1: RC RX -> REC BT-101 (SBUS 100000 8E2, inverted logic -> use inverter)
+ *          or FlySky iBUS (115200 8N1) when RC_PROTOCOL == RC_PROTOCOL_IBUS
  *   UART2: BotNavigator GNSS V1 (u-blox M10, NMEA @ 115200;
  *          onboard LIS3MDLTR compass connects to I2C SDA/SCL)
  */
+#define RC_PROTOCOL_IBUS     1U
+#define RC_PROTOCOL_SBUS     2U
+#define RC_PROTOCOL          RC_PROTOCOL_SBUS  /* REC BT-101 (SBUS 100000 8E2) */
+
 #define MAVLINK_UART_ID      0U
-#define MAVLINK_BAUD         115200UL /* Change to 57600UL for SiK radio */
-#define IBUS_UART_ID         1U
+#define MAVLINK_BAUD         57600UL  /* Tarang Tele 86520 default (set 115200UL for direct USB) */
+#define RC_UART_ID           1U
+#if RC_PROTOCOL == RC_PROTOCOL_SBUS
+#define RC_BAUD              100000UL /* SBUS standard baud (8E2) */
+#else
+#define RC_BAUD              115200UL /* FlySky iBUS standard baud (8N1) */
+#endif
+#define IBUS_UART_ID         RC_UART_ID
 #define GPS_UART_ID          2U
 #define GPS_BAUD             115200UL /* BotNavigator GNSS V1 (u-blox M10) default */
 #define I2C_CLOCK_HZ         100000UL /* 100 kHz reliable start (can bump to 400000) */
@@ -69,7 +81,8 @@
 #define ALTHOLD_KD           25.0f
 
 /* RC failsafe and arming thresholds */
-#define IBUS_TIMEOUT_US      500000U  /* 0.5 s without valid frame -> failsafe disarm */
+#define RC_TIMEOUT_US        500000U  /* 0.5 s without valid frame -> failsafe disarm */
+#define IBUS_TIMEOUT_US      RC_TIMEOUT_US
 #define RC_ARM_SWITCH_CH     4U       /* CH5 (0-indexed: 4) */
 #define RC_MODE_SWITCH_CH    5U       /* CH6 (0-indexed: 5) */
 #define RC_ARM_ON_THRESHOLD  1700U

@@ -16,7 +16,7 @@
 #define GPIO1_BASE_ADDR  0x10180000UL  /* Digital pins 16-31 (incl. RGB LED on 22-24) */
 
 #define UART0_BASE_ADDR  0x10000100UL  /* USB-C CP2102N serial (MAVLink) */
-#define UART1_BASE_ADDR  0x10000200UL  /* Header TX1/RX1 (FlySky iBUS RX) */
+#define UART1_BASE_ADDR  0x10000200UL  /* Header TX1/RX1 (RC RX: SBUS/iBUS) */
 #define UART2_BASE_ADDR  0x10000300UL  /* Header TX2/RX2 (GPS NMEA) */
 
 #define IIC0_BASE_ADDR   0x10000800UL  /* Primary I2C bus (SDA0/SCL0) */

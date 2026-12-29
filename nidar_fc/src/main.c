@@ -15,7 +15,17 @@
 #include "sensors/mpu6050.h"
 #include "sensors/bmp280.h"
 #include "sensors/gps.h"
+#if RC_PROTOCOL == RC_PROTOCOL_SBUS
+#include "sensors/sbus.h"
+#define rc_rx_init         sbus_init
+#define rc_rx_poll         sbus_poll
+#define rc_rx_is_connected sbus_is_connected
+#else
 #include "sensors/ibus.h"
+#define rc_rx_init         ibus_init
+#define rc_rx_poll         ibus_poll
+#define rc_rx_is_connected ibus_is_connected
+#endif
 #include "fc/attitude.h"
 #include "fc/pid.h"
 #include "fc/althold.h"
@@ -91,9 +101,13 @@ int main(void) {
     gpio_led_init();
     gpio_led_set_rgb(1, 0, 0); /* Red during boot */
 
-    /* 2. Init UART0 (MAVLink/Mission Planner), UART1 (FlySky iBUS), UART2 (GPS) */
+    /* 2. Init UART0 (MAVLink/Mission Planner), UART1 (RC RX), UART2 (GPS) */
     uart_init(MAVLINK_UART_ID, MAVLINK_BAUD);
-    uart_init(IBUS_UART_ID,    115200UL);
+#if RC_PROTOCOL == RC_PROTOCOL_SBUS
+    uart_init_8e2(RC_UART_ID,  RC_BAUD);   /* REC BT-101 SBUS: 100000 8E2 */
+#else
+    uart_init(RC_UART_ID,      RC_BAUD);   /* FlySky iBUS: 115200 8N1 */
+#endif
     uart_init(GPS_UART_ID,     GPS_BAUD);
 
     /* 3. Init & calibrate IMU (auto-probes I2C1 and I2C0 at 0x68/0x69) */
@@ -110,12 +124,12 @@ int main(void) {
         bmp280_calibrate_ground(&baro, 25U);
     }
 
-    /* 5. Init GPS, iBUS, attitude filter, PIDs, AltHold, Navigation */
+    /* 5. Init GPS, RC RX, attitude filter, PIDs, AltHold, Navigation */
     gps_t gps;
     gps_init(&gps, GPS_UART_ID);
 
-    ibus_t rx;
-    ibus_init(&rx, IBUS_UART_ID);
+    rc_rx_t rx;
+    rc_rx_init(&rx, RC_UART_ID);
 
     attitude_t att;
     attitude_init(&att);
@@ -174,7 +188,7 @@ int main(void) {
         uint32_t now_us = time_micros();
 
         /* Continuously service all serial ports between 250 Hz ticks */
-        ibus_poll(&rx, now_us);
+        rc_rx_poll(&rx, now_us);
         gps_poll(&gps, now_us);
         mavlink_poll(&mav, &nav, now_us);
 
@@ -232,7 +246,7 @@ int main(void) {
             }
         }
 
-        uint8_t rc_ok  = ibus_is_connected(&rx, now_us);
+        uint8_t rc_ok  = rc_rx_is_connected(&rx, now_us);
         uint8_t gps_ok = gps_has_fix(&gps, now_us);
         uint16_t rc_thr = rx.ch[2];
         uint16_t rc_arm = rx.ch[RC_ARM_SWITCH_CH];
@@ -285,6 +299,7 @@ int main(void) {
             armed = 0U;
         } else if (!armed && (rc_arm > RC_ARM_ON_THRESHOLD) && (rc_thr < RC_THROTTLE_LOW_MAX)) {
             armed = 1U;
+            pid_reset(&pid_roll);
             pid_reset(&pid_roll);  /* Prevent leftover integral spike on takeoff */
             pid_reset(&pid_pitch);
             pid_reset(&pid_yaw);
@@ -363,6 +378,7 @@ int main(void) {
         mixer_quad_x(armed, thr_us, roll_cmd, pitch_cmd, yaw_cmd, &mot);
         pwm_set_all_us(mot.m[0], mot.m[1], mot.m[2], mot.m[3]);
 
+        /* RGB Status LED */
         /* RGB Status LED: Red blink=no IMU, Blue blink=no RC, Blue=disarmed, Green=ARMED */
         blink_cnt++;
         if (!imu_ok) {
